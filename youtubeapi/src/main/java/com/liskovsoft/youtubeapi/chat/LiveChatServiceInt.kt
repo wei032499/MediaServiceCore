@@ -1,10 +1,15 @@
 package com.liskovsoft.youtubeapi.chat
 
 import com.liskovsoft.mediaserviceinterfaces.data.ChatItem
+import com.liskovsoft.mediaserviceinterfaces.data.ChatReplayPage
 import com.liskovsoft.sharedutils.mylogger.Log
 import com.liskovsoft.youtubeapi.chat.gen.LiveChatResult
 import com.liskovsoft.youtubeapi.chat.gen.getActions
+import com.liskovsoft.youtubeapi.chat.gen.getAllMessagesContinuation
 import com.liskovsoft.youtubeapi.chat.gen.getContinuation
+import com.liskovsoft.youtubeapi.chat.gen.getReplayContinuation
+import com.liskovsoft.youtubeapi.chat.gen.getReplayItems
+import com.liskovsoft.youtubeapi.chat.gen.getSeekContinuation
 import com.liskovsoft.youtubeapi.chat.impl.ChatItemImpl
 import com.liskovsoft.googlecommon.common.helpers.RetrofitHelper
 import java.io.InterruptedIOException
@@ -43,6 +48,7 @@ internal object LiveChatServiceInt {
     private fun openLiveChatInt(chatKey: String, onChatItem: OnChatItem) {
         var continuationKey: String? = chatKey
         var timeoutMs: Int?
+        var switchedToAllMessages = false
 
         while (true) {
             if (continuationKey.isNullOrEmpty()) {
@@ -50,6 +56,16 @@ internal object LiveChatServiceInt {
             }
 
             val chatResult = getLiveChatResult(continuationKey)
+
+            if (!switchedToAllMessages) {
+                switchedToAllMessages = true
+                val allMessagesKey = chatResult?.getAllMessagesContinuation()
+                if (!allMessagesKey.isNullOrEmpty()) {
+                    continuationKey = allMessagesKey
+                    continue
+                }
+            }
+
             val continuation = chatResult?.getContinuation()
             continuationKey = continuation?.continuation
             timeoutMs = continuation?.timeoutMs
@@ -61,10 +77,43 @@ internal object LiveChatServiceInt {
         }
     }
 
+    fun getLiveChatReplayKey(videoId: String): String? {
+        val query = LiveChatApiParams.getWatchNextWebQuery(videoId)
+        val result = RetrofitHelper.get(mApi.getWatchNextWeb(query), false)
+        return result?.getReplayContinuation()
+    }
+
+    fun getLiveChatReplayPage(continuationKey: String, offsetMs: Long, switchToAllMessages: Boolean): ChatReplayPage? {
+        var result = getLiveChatReplayResult(continuationKey, offsetMs) ?: return null
+
+        if (switchToAllMessages) {
+            val allMessagesKey = result.getAllMessagesContinuation()
+            if (!allMessagesKey.isNullOrEmpty()) {
+                result = getLiveChatReplayResult(allMessagesKey, offsetMs) ?: result
+            }
+        }
+
+        val items = result.getReplayItems()
+        val nextCont = result.getReplayContinuation()
+        val seekCont = result.getSeekContinuation()
+
+        return object : ChatReplayPage {
+            override fun getItems(): List<ChatItem> = items
+            override fun getNextContinuation(): String? = nextCont
+            override fun getSeekContinuation(): String? = seekCont
+        }
+    }
+
     private fun getLiveChatResult(chatKey: String): LiveChatResult? {
         val chatQuery = LiveChatApiParams.getLiveChatQuery(chatKey)
         val wrapper = mApi.getLiveChat(chatQuery)
         return RetrofitHelper.get(wrapper)
+    }
+
+    private fun getLiveChatReplayResult(chatKey: String, offsetMs: Long): LiveChatResult? {
+        val chatQuery = LiveChatApiParams.getLiveChatReplayQuery(chatKey, offsetMs)
+        val wrapper = mApi.getLiveChatReplay(chatQuery)
+        return RetrofitHelper.get(wrapper, false)
     }
 
     interface OnChatItem {

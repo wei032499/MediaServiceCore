@@ -88,7 +88,9 @@ internal data class ContinuationItem(
     val nextContinuationData: NextContinuationData?,
     val nextRadioContinuationData: NextContinuationData?,
     val invalidationContinuationData: LiveChatContinuationData?, // live chats
-    val timedContinuationData: LiveChatContinuationData? // live chats
+    val timedContinuationData: LiveChatContinuationData?, // live chats
+    val liveChatReplayContinuationData: LiveChatReplayContinuationData?,
+    val playerSeekContinuationData: ReloadContinuationData?
 ) {
     data class ReloadContinuationData(
             val continuation: String?
@@ -101,6 +103,11 @@ internal data class ContinuationItem(
 
     data class LiveChatContinuationData(
             val timeoutMs: Int?,
+            val continuation: String?
+    )
+
+    data class LiveChatReplayContinuationData(
+            val timeUntilLastMessageMsec: Int?,
             val continuation: String?
     )
 }

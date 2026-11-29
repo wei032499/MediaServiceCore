@@ -10,7 +10,51 @@ internal data class LiveChatResult(
     ) {
         data class LiveChatContinuation(
             val continuations: List<ContinuationItem?>?,
-            val actions: List<LiveChatAction?>?
-        )
+            val actions: List<LiveChatAction?>?,
+            val header: Header?
+        ) {
+            data class Header(
+                val liveChatHeaderRenderer: LiveChatHeaderRenderer?
+            ) {
+                data class LiveChatHeaderRenderer(
+                    val viewSelector: ViewSelector?
+                ) {
+                    data class ViewSelector(
+                        val sortFilterSubMenuRenderer: SortFilterSubMenuRenderer?
+                    ) {
+                        data class SortFilterSubMenuRenderer(
+                            val subMenuItems: List<SubMenuItem?>?
+                        ) {
+                            data class SubMenuItem(
+                                val title: String?,
+                                val selected: Boolean?,
+                                val continuation: ContinuationItem?
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal data class LiveChatReplayNextResult(
+    val contents: Contents?
+) {
+    data class Contents(
+        val twoColumnWatchNextResults: TwoColumnWatchNextResults?
+    ) {
+        data class TwoColumnWatchNextResults(
+            val conversationBar: ConversationBar?
+        ) {
+            data class ConversationBar(
+                val liveChatRenderer: LiveChatRenderer?
+            ) {
+                data class LiveChatRenderer(
+                    val isReplay: Boolean?,
+                    val continuations: List<ContinuationItem?>?
+                )
+            }
+        }
     }
 }

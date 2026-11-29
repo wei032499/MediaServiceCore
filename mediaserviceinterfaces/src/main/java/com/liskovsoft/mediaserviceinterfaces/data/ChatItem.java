@@ -5,4 +5,5 @@ public interface ChatItem {
     String getMessage();
     String getAuthorName();
     String getAuthorPhoto();
+    long getOffsetMs();
 }
